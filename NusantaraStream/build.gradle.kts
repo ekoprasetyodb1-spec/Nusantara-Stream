@@ -1,11 +1,15 @@
 
+import com.android.build.gradle.BaseExtension
+import com.lagradost.cloudstream3.gradle.CloudstreamExtension
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+
 buildscript {
     repositories {
         google()
         mavenCentral()
         maven("https://jitpack.io")
     }
-
     dependencies {
         classpath("com.android.tools.build:gradle:8.7.3")
         classpath("com.github.recloudstream:gradle:-SNAPSHOT")
@@ -21,33 +25,47 @@ allprojects {
     }
 }
 
+fun Project.cloudstream(configuration: CloudstreamExtension.() -> Unit) =
+    extensions.getByName<CloudstreamExtension>("cloudstream").configuration()
+
+fun Project.android(configuration: BaseExtension.() -> Unit) =
+    extensions.getByName<BaseExtension>("android").configuration()
+
 subprojects {
     apply(plugin = "com.android.library")
     apply(plugin = "kotlin-android")
     apply(plugin = "com.lagradost.cloudstream3.gradle")
 
     cloudstream {
-        setRepo(
-            System.getenv("GITHUB_REPOSITORY")
-                ?: "https://github.com/user/NusantaraStream"
-        )
+        setRepo(System.getenv("GITHUB_REPOSITORY") ?: "user/NusantaraStream")
     }
 
     android {
         namespace = "com.nusantarastream"
-        compileSdk = 35
-
         defaultConfig {
             minSdk = 21
+            compileSdkVersion(35)
+            targetSdk = 35
+        }
+        compileOptions {
+            sourceCompatibility = JavaVersion.VERSION_1_8
+            targetCompatibility = JavaVersion.VERSION_1_8
+        }
+        tasks.withType<KotlinJvmCompile> {
+            compilerOptions {
+                jvmTarget.set(JvmTarget.JVM_1_8)
+            }
         }
     }
 
     dependencies {
-        add(
-            "implementation",
-            "com.github.recloudstream.cloudstream:library:-SNAPSHOT"
-        )
-        add("implementation", "org.jsoup:jsoup:1.18.3")
+        add("implementation", "com.github.recloudstream.cloudstream:library:-SNAPSHOT")
         add("implementation", "com.github.Blatzar:NiceHttp:0.4.11")
+        add("implementation", "org.jsoup:jsoup:1.18.3")
+        add("implementation", "com.fasterxml.jackson.module:jackson-module-kotlin:2.13.1")
     }
+}
+
+tasks.register<Delete>("clean") {
+    delete(rootProject.layout.buildDirectory)
 }
